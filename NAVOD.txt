@@ -1,0 +1,14 @@
+SRAZENI HRAN - jak z toho udelat APK (zdarma, bez instalace cehokoli)
+
+1. Zaloz si ucet na github.com (staci e-mail).
+2. Vpravo nahore "+" -> New repository -> nazev napr. srazeni-hran -> Create.
+3. Na strance noveho repozitare klikni "uploading an existing file".
+4. Rozbal ZIP a pretahni DOVNITR vsechno z slozky SrazeniHran
+   (i skrytou slozku .github - na Windows ji zviditelnis v Pruzkumniku: Zobrazit -> Skryte polozky).
+   -> Commit changes.
+5. Zalozka "Actions" -> beh "Sestavit APK" se spusti sam (cca 3-5 minut).
+   Kdyby nebezel: Actions -> Sestavit APK -> Run workflow.
+6. Po dokonceni klikni na beh -> dole "Artifacts" -> SrazeniHran-apk -> stahne se ZIP s app-debug.apk.
+7. APK posli do telefonu, otevri ho a povol "Instalace z neznamych zdroju".
+
+Aplikace funguje offline. Kopirovat program jde rovnou do schranky telefonu.
