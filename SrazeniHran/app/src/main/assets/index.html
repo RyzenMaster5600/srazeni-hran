@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CNC dílna – Sražení hran</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* VOICE: dílenský panel – věcný, čitelný u stroje
+   IDEA: odlehčená zkušební verze CNC dílny, jen záložka Sražení hran
+   PICTURE: řez hranou – materiál, sražení, rádius špičky nože
+   COLOUR and TYPE: tmavá ocel, žlutá Cycle Start, tyrkys = kóty; Barlow Condensed + IBM Plex Sans + JetBrains Mono
+   LAYOUT: vlevo zadání, uprostřed nákres, vpravo výsledek; pod tím program */
+:root{color-scheme:dark;--bg:#0b0f14;--panel:#121921;--panel2:#18212c;--line:#24303d;--fg:#e8edf2;--muted:#8a99aa;
+  --accent:#ffc21a;--accent-text:#ffcb3d;--ink:#1a1300;--target:#38e1c4;--rapid:#ff7b47;--steel:#4c5e71;--code:#080c11;--err:#ff6262;--warn:#ffb443;
+  --fd:"Barlow Condensed","Arial Narrow",sans-serif;--fb:"IBM Plex Sans",system-ui,sans-serif;--fm:"JetBrains Mono",ui-monospace,monospace}
+:root[data-theme=light]{color-scheme:light;--bg:#eceff3;--panel:#fff;--panel2:#f4f6f9;--line:#d6dde5;--fg:#111922;--muted:#5a6879;--accent:#f5b700;--accent-text:#8a6200;--target:#0a8f7a;--rapid:#d9541a;--steel:#9aa9b7;--code:#f2f5f8;--err:#c8352a;--warn:#9a5a00}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]){color-scheme:light;--bg:#eceff3;--panel:#fff;--panel2:#f4f6f9;--line:#d6dde5;--fg:#111922;--muted:#5a6879;--accent:#f5b700;--accent-text:#8a6200;--target:#0a8f7a;--rapid:#d9541a;--steel:#9aa9b7;--code:#f2f5f8;--err:#c8352a;--warn:#9a5a00}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 var(--fb);overflow-x:clip;padding:12px max(12px,2vw) 30px}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.top{max-width:1500px;margin:0 auto 12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.brand{font:700 26px/1 var(--fd);text-transform:uppercase;letter-spacing:.02em}.brand b{color:var(--accent-text)}
+.ver{font:600 12px var(--fm);padding:3px 8px;border-radius:99px;border:1px solid var(--accent);color:var(--accent-text)}
+.tabs{max-width:1500px;margin:0 auto 14px;display:flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow-x:auto}
+.tabs button{border:0;background:none;border-radius:9px;padding:9px 16px;font:700 17px var(--fd);letter-spacing:.05em;text-transform:uppercase;color:var(--muted);min-height:44px}
+.tabs button[aria-selected=true]{background:var(--panel2);color:var(--fg);box-shadow:inset 0 -3px 0 var(--accent)}
+.tabs .soon{font:500 12px var(--fb);color:var(--muted);align-self:center;padding:0 10px;text-transform:none}
+.wrap{max-width:1500px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+h1{font:700 34px/1.05 var(--fd);margin:0 0 4px}.lead{margin:0;color:var(--muted);max-width:75ch}
+.g3{display:grid;grid-template-columns:minmax(0,330px) minmax(0,1fr) minmax(0,330px);gap:14px;align-items:start}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.pt{font:600 15px var(--fd);text-transform:uppercase;letter-spacing:.09em;margin:0 0 10px;display:flex;align-items:center;gap:8px}.pt .sp{flex:1}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
+.fld{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--muted)}.fld.w{grid-column:1/-1}
+.inp{display:flex;align-items:center;background:var(--code);border:1px solid var(--line);border-radius:8px}
+.inp:focus-within{border-color:var(--accent)}
+.inp input,.inp select{flex:1;min-width:0;border:0;background:transparent;padding:9px;font:15px var(--fm);outline:none;color:var(--fg)}
+.inp select{font-family:var(--fb);font-size:14px}.inp select option{background:var(--panel2)}
+.inp .u{font-size:11px;color:var(--muted);padding-right:8px;white-space:nowrap}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 12px;min-height:36px;cursor:pointer}
+.btn.pri{background:var(--accent);border-color:transparent;color:var(--ink);font-weight:600}
+.fig{background:var(--code);border:1px solid var(--line);border-radius:10px}
+.fig svg{display:block;width:100%;height:auto}
+.cap{font-size:12px;color:var(--muted);margin-top:6px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:20px;border-top:3px solid;vertical-align:middle;margin-right:5px}
+.big{display:flex;flex-direction:column;margin-bottom:10px}.big span{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.big b{font:600 clamp(22px,3vw,30px)/1.15 var(--fm);color:var(--accent-text)}.big.s b{font-size:19px;color:var(--fg)}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+td:nth-child(2){font-family:var(--fm);white-space:nowrap}td small{display:block;color:var(--muted);font:11.5px var(--fm)}
+pre{margin:0;background:var(--code);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:14px/1.65 var(--fm);overflow-x:auto}
+.cm{color:var(--muted)}.g0{color:var(--rapid)}.g1{color:var(--accent-text)}
+.msg{border-radius:8px;padding:7px 10px;font-size:13px;border:1px solid;border-left-width:4px;margin-top:8px}
+.msg.e{color:var(--err)}.msg.w{color:var(--warn)}.msg.i{color:var(--muted);border-color:var(--line)}
+ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.s-mat{fill:var(--steel);opacity:.6}.s-edge{fill:none;stroke:var(--fg);stroke-width:1.6}.s-ch{stroke:var(--accent);stroke-width:3;fill:none;stroke-linecap:round}
+.s-act{stroke:var(--rapid);stroke-width:2;stroke-dasharray:6 4;fill:none}.s-path{stroke:var(--target);stroke-width:1.2;stroke-dasharray:5 4;fill:none}
+.s-nose{fill:color-mix(in srgb,var(--accent) 25%,transparent);stroke:var(--accent);stroke-width:1.5}.s-dim{stroke:var(--target);stroke-width:1.1}.s-ext{stroke:var(--muted);stroke-width:1}
+.s-t{font:13px var(--fm);fill:var(--fg);paint-order:stroke;stroke:var(--code);stroke-width:4px}.s-tk{fill:var(--target)}.s-ta{fill:var(--accent-text)}.s-tr{fill:var(--rapid)}.s-ax{stroke:var(--muted);stroke-dasharray:12 3 2 3;opacity:.6}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--accent);border-radius:10px;padding:8px 16px}
+@media (max-width:1150px){.g3{grid-template-columns:minmax(0,330px) minmax(0,1fr)}.g3>.res{grid-column:1/-1}}
+@media (max-width:760px){.g3,.g2{grid-template-columns:1fr}.inp input,.inp select{font-size:16px}h1{font-size:28px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="brand">CNC <b>dílna</b></div><span class="ver">test · sražení</span></header>
+<nav class="tabs" role="tablist"><button role="tab" aria-selected="true" type="button">Sražení hran</button><span class="soon">Odlehčená verze jen pro zkoušení – ostatní záložky jsou v plné aplikaci.</span></nav>
+<main class="wrap">
+  <div><h1>Sražení hrany s rádiusem špičky</h1><p class="lead">Sražení na čele nebo na osazení, vnější i v díře. Zápis přes <b>,A</b>, výpočet korekce rádiusu špičky (G41/G42 na stroji, nebo přepočet přímo v kódu) a o kolik by sražení vyšlo menší bez korekce.</p></div>
+  <div class="g3">
+    <section class="panel"><div class="pt">Zadání <span class="sp"></span><button class="btn" id="reset" type="button">Výchozí</button></div>
+      <form class="form" id="f" autocomplete="off" onsubmit="return false"></form>
+      <div id="msgs"></div><p class="cap">Milimetry a stupně, desetinná čárka i tečka.</p></section>
+    <section class="panel"><div class="pt">Nákres</div><div class="fig" id="fig"></div><div class="cap">řez hranou · shodné měřítko</div>
+      <div class="legend"><span><i style="border-color:var(--accent)"></i>sražení</span><span><i style="border-color:var(--target);border-top-style:dashed"></i>dráha teoretické špičky</span><span><i style="border-color:var(--rapid);border-top-style:dashed"></i>skutečné sražení bez korekce</span></div></section>
+    <section class="panel res"><div class="pt">Výsledek</div><div id="res"></div></section>
+  </div>
+  <div class="g2">
+    <section class="panel"><div class="pt">Program <span class="sp"></span><button class="btn pri" id="copy" type="button">Kopírovat</button></div><pre id="code"></pre></section>
+    <section class="panel"><div class="pt">Postup</div><ol id="steps"></ol></section>
+  </div>
+</main>
+<script>
+{
+const PI=Math.PI,rad=d=>d*PI/180;
+const num=v=>{const n=parseFloat(String(v??'').trim().replace(',','.'));return Number.isFinite(n)?n:NaN};
+const fmt=v=>{let x=Math.round(v*1000)/1000;if(Math.abs(x)<5e-4)x=0;return x.toFixed(3).replace(/0+$/,'')};
+const fc=v=>fmt(v).replace(/\.$/,'').replace('.',',');
+const F=[
+  {k:'strana',l:'Strana',t:'sel',w:1,o:[['out','vnější (průměr) · T3 · G42'],['in','vnitřní (díra) · T2 · G41']]},
+  {k:'hrana',l:'Hrana',t:'sel',w:1,o:[['celo','na čele'],['osaz','na osazení']]},
+  {k:'D',l:'Průměr D',u:'mm'},{k:'z0',l:'Z čela / osazení',u:'mm'},
+  {k:'C',l:'Sražení C (v ose Z)',u:'mm'},{k:'a',l:'Úhel k ose Z',u:'°'},
+  {k:'xs',l:'Start X na čele',u:'mm',h:'prázdné = auto'},{k:'ze',l:'Konec Z na Ø',u:'mm'},
+  {k:'rn',l:'Rádius špičky R',u:'mm'},{k:'f',l:'Posuv F',u:'mm/ot'},
+  {k:'komp',l:'Korekce rádiusu',t:'sel',w:1,o:[['g4x','G41 / G42 na stroji'],['vyp','přepočet v kódu (bez G41/G42)'],['ne','bez korekce']]}];
+const DEF={strana:'out',hrana:'celo',D:'20',z0:'0',C:'1',a:'45',xs:'',ze:'-5',rn:'0.4',f:'0.1',komp:'g4x'};
+let S={...DEF};try{const s=JSON.parse(localStorage.getItem('cncTest.srazeni')||'null');if(s)S={...DEF,...s}}catch(e){}
+const fEl=document.getElementById('f');
+fEl.innerHTML=F.map(x=>`<label class="fld${x.w?' w':''}"><span>${x.l}${x.h?` <small>(${x.h})</small>`:''}</span><span class="inp">${x.t==='sel'
+  ?`<select id="i_${x.k}">${x.o.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select>`
+  :`<input id="i_${x.k}" inputmode="decimal"><span class="u">${x.u||''}</span>`}</span></label>`).join('');
+const fill=()=>F.forEach(x=>document.getElementById('i_'+x.k).value=S[x.k]);
+fill();
+fEl.addEventListener('input',e=>{const k=e.target.id.slice(2);S[k]=e.target.value;try{localStorage.setItem('cncTest.srazeni',JSON.stringify(S))}catch(er){}run()});
+document.getElementById('reset').onclick=()=>{S={...DEF};fill();try{localStorage.removeItem('cncTest.srazeni')}catch(e){}run()};
+
+function calc(){
+  const out=S.strana==='out',sg=out?1:-1,D=num(S.D),z0=num(S.z0)||0,C=num(S.C),a=num(S.a),rn=Math.max(0,num(S.rn)||0),f=num(S.f)||0.1;
+  const E=[],W=[];
+  if(!(D>0))E.push('Zadej průměr D.');if(!(C>0))E.push('Zadej velikost sražení C.');if(!(a>0&&a<90))E.push('Úhel musí být mezi 0 a 90°.');
+  if(E.length)return{E};
+  const R=D/2,cr=C*Math.tan(rad(a)),rS=R-sg*cr;
+  if(rS<=0)return{E:['Sražení by šlo přes osu – zmenši C nebo úhel.']};
+  let ze=num(S.ze);if(!Number.isFinite(ze))ze=z0-C-3;
+  if(ze>z0-C-1e-6)E.push(`Konec Z${fmt(ze)} musí být za sražením (pod Z${fmt(z0-C)}).`);
+  let xs=num(S.xs);const xsAuto=!Number.isFinite(xs);if(xsAuto)xs=out?Math.max(0,2*rS-2*Math.max(1,rn*2)):2*rS+2*Math.max(1,rn*2);
+  if(out&&xs/2>rS-1e-6)E.push(`Start X${fmt(xs)} musí být pod začátkem sražení X${fmt(2*rS)}.`);
+  if(!out&&xs/2<rS+1e-6)E.push(`Start X${fmt(xs)} musí být nad začátkem sražení X${fmt(2*rS)}.`);
+  if(E.length)return{E};
+  const sa=Math.sin(rad(a)),ca=Math.cos(rad(a)),k=1-(1-sa)/ca;
+  const rT=rS-sg*rn*k;           // start sražení pro teoretickou špičku
+  const e=rn*(sa+ca-1);           // posun sražení bez korekce (zůstane materiál)
+  const Cact=C-e/sa,Cr=cr-e/ca;
+  const A=out?180-a:180+a,comp=S.komp;
+  const xProg=comp==='vyp'?2*rT:2*rS;
+  if(comp==='ne'&&rn>0)W.push(`Bez korekce vyjde sražení menší: v Z ${fc(Math.max(0,Cact))} místo ${fc(C)} mm (rádius R${fc(rn)} nechá ${fc(e)} mm kolmo na sražení).`);
+  if(comp==='vyp'&&rn>0)W.push(`Přepočet platí jen pro nůž s R${fc(rn)} a orientací ${out?'T3':'T2'} – v korekci na stroji pak rádius nezadávej (nebo nevolej G41/G42).`);
+  if(Cact<=0&&comp==='ne')W.push('Bez korekce by se sražení vůbec neudělalo – rádius je větší než sražení.');
+  if(S.hrana==='osaz')W.push(`Nájezd na osazení: nůž přijede v X${fmt(xs)} rychloposuvem na Z${fmt(z0+2)} – zkontroluj, že tam nic nestojí.`);
+  const xRet=out?D+2:D-2,G=out?'G42':'G41',zA=z0+2;
+  const cl=[`(SRAZENI C${fc(C).replace(',','.')} ${fc(a).replace(',','.')}ST ${out?'VNEJSI':'VNITRNI'} D${fmt(D)})`,
+    `G0 X${fmt(xs)} Z${fmt(zA)}`,`${comp==='g4x'?G+' ':''}G1 Z${fmt(z0)} F${f}`,`G1 X${fmt(xProg)}`,`G1 X${fmt(D)} ,A${fmt(A)}`,`G1 Z${fmt(ze)}`,`G1 X${fmt(xRet)}`,`${comp==='g4x'?'G40 ':''}G0 Z${fmt(zA)}`];
+  const rows=[['Začátek sražení na čele',`X${fmt(2*rS)}`,`D ${out?'−':'+'} 2·C·tan α`],
+    ['Konec sražení na Ø',`X${fmt(D)} Z${fmt(z0-C)}`,'Z = Z čela − C'],
+    ['Radiálně',`${fc(cr)} mm`,'C · tan α'],
+    ['Úhel ,A',`,A${fmt(A)}`,out?'180 − α (jede −Z, +X)':'180 + α (jede −Z, −X)'],
+    ['Start pro teoretickou špičku',`X${fmt(2*rT)}`,`posun ${fc(2*rn*k)} na Ø`],
+    ['Bez korekce: sražení v Z',`${fc(Math.max(0,Cact))} mm`,`C − R(sin α + cos α − 1)/sin α`],
+    ['Bez korekce: radiálně',`${fc(Math.max(0,Cr))} mm`,'']];
+  const steps=[`Sražení začíná na čele: X = ${fc(D)} ${out?'−':'+'} 2 × ${fc(C)} × tan ${fc(a)}° = <b>X${fmt(2*rS)}</b>`,
+    `Konec na průměru X${fmt(D)} – Z si řízení dopočítá z <b>,A${fmt(A)}</b> (úhel od +Z proti směru hodin).`,
+    comp==='g4x'?`${G} zapnout na nájezdu G1 Z${fmt(z0)}, vypnout G40 až po odjezdu. Do korekce zadej R${fc(rn)} a orientaci ${out?'T3':'T2'}.`
+      :comp==='vyp'?`Teoretická špička jede jinudy než kontura: start sražení je o ${fc(2*rn*k)} na Ø ${out?'níž':'výš'} – <b>X${fmt(2*rT)}</b> – úhel ,A zůstává stejný.`
+      :`Bez korekce jede teoretická špička po kontuře a rádius R${fc(rn)} nechá na sražení materiál – sražení vyjde jen ${fc(Math.max(0,Cact))} v Z.`,
+    `Po prvním kuse změř sražení. Menší, než má být = chybí R nebo orientace v korekci; ${out?'jinak':'u díry'} zkontroluj i X korekci nože.`];
+  return{E:[],W,out,sg,D,R,z0,C,cr,rS,rT,rn,a,A,ze,xs,e,Cact,comp,cl,rows,steps,xProg};
+}
+
+function sketch(r){
+  const {out,sg,R,z0,C,rS,rn,ze,xs,e,a,comp}=r;
+  const m=Math.max(C,r.cr,rn*2,0.5)*1.6;
+  const zL=Math.max(ze,z0-C-m*1.3),zR=z0+m,rLo=out?Math.min(rS-m,xs/2):R-m*0.9,rHi=out?R+m*0.9:Math.max(rS+m,xs/2);
+  const Wd=640,H=400,pad=36,k=Math.min((Wd-2*pad)/(zR-zL),(H-2*pad)/(rHi-rLo));
+  const ox=(Wd-(zR-zL)*k)/2,oy=(H-(rHi-rLo)*k)/2;
+  const X=z=>ox+(z-zL)*k,Y=q=>H-oy-(q-rLo)*k,pt=(z,q)=>`${X(z).toFixed(1)},${Y(q).toFixed(1)}`;
+  const far=out?rLo-50:rHi+50,zF=zL-50;
+  let s=`<svg viewBox="0 0 ${Wd} ${H}" role="img" aria-label="Řez hranou se sražením"><defs><clipPath id="cp"><rect x="0" y="0" width="${Wd}" height="${H}"/></clipPath></defs><g clip-path="url(#cp)">`;
+  s+=`<polygon class="s-mat" points="${[pt(z0,far),pt(z0,rS),pt(z0-C,R),pt(zF,R),pt(zF,far)].join(' ')}"/>`;
+  s+=`<polyline class="s-edge" points="${[pt(z0,far),pt(z0,rS)].join(' ')}"/><polyline class="s-edge" points="${[pt(z0-C,R),pt(zF,R)].join(' ')}"/>`;
+  s+=`<line class="s-ch" x1="${X(z0)}" y1="${Y(rS)}" x2="${X(z0-C)}" y2="${Y(R)}"/>`;
+  // dráha teoretické špičky
+  const tip=comp==='ne'||rn<=0?[[z0+2,xs/2],[z0,xs/2],[z0,rS],[z0-C,R],[ze,R]]:[[z0+2,xs/2],[z0,xs/2],[z0,r.rT],[z0-C-rn*(1-(1-Math.sin(rad(a)))/Math.cos(rad(a)))/Math.tan(rad(a)),R],[ze,R]];
+  s+=`<polyline class="s-path" points="${tip.map(p=>pt(p[0],p[1])).join(' ')}"/>`;
+  if(rn>0){
+    const n=[Math.sin(rad(a)),sg*Math.cos(rad(a))],mz=z0-C/2,mr=(rS+R)/2;
+    let cz,cq;if(comp==='ne'){cz=mz+n[0]*(rn+e);cq=mr+n[1]*(rn+e);
+      s+=`<line class="s-act" x1="${X(z0)}" y1="${Y(rS+sg*e/Math.cos(rad(a)))}" x2="${X(z0-C+e/Math.sin(rad(a)))}" y2="${Y(R)}"/>`}
+    else{cz=mz+n[0]*rn;cq=mr+n[1]*rn}
+    s+=`<circle class="s-nose" cx="${X(cz)}" cy="${Y(cq)}" r="${(rn*k).toFixed(1)}"/>`;
+  }
+  s+=`</g>`;
+  const yD=out?Y(R)-26:Y(R)+30;
+  s+=`<line class="s-ext" x1="${X(z0)}" y1="${Y(R)}" x2="${X(z0)}" y2="${yD+(out?-4:4)}"/><line class="s-dim" x1="${X(z0-C)}" y1="${yD}" x2="${X(z0)}" y2="${yD}"/>`;
+  s+=`<text class="s-t s-tk" x="${(X(z0)+X(z0-C))/2}" y="${yD-6}" text-anchor="middle">C ${fc(C)}</text>`;
+  s+=`<text class="s-t s-ta" x="${X(z0)+8}" y="${Y(rS)+(out?4:12)}">X${fmt(2*rS)}</text>`;
+  s+=`<text class="s-t" x="${X(zL)+8}" y="${Y(R)+(out?-8:18)}">Ø${fc(r.D)}</text>`;
+  s+=`<text class="s-t s-tk" x="${X(z0-C)-6}" y="${Y(R)+(out?18:-8)}" text-anchor="end">${fc(a)}°</text>`;
+  if(comp==='ne'&&rn>0)s+=`<text class="s-t s-tr" x="${X(z0)+8}" y="${Y(rS)+(out?22:-8)}">skutečně C${fc(Math.max(0,r.Cact))}</text>`;
+  return s+'</svg>';
+}
+
+const hl=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/^(\(.*\))$/,'<span class="cm">$1</span>').replace(/\bG0\b/,'<span class="g0">G0</span>').replace(/\bG1\b/,'<span class="g1">G1</span>');
+function run(){
+  const r=calc(),M=document.getElementById('msgs');
+  if(r.E.length){M.innerHTML=r.E.map(t=>`<div class="msg e">${t}</div>`).join('');document.getElementById('res').innerHTML='<p class="cap">Doplň zadání.</p>';
+    document.getElementById('code').textContent='';document.getElementById('steps').innerHTML='';document.getElementById('fig').innerHTML='';return}
+  M.innerHTML=r.W.map(t=>`<div class="msg w">${t}</div>`).join('');
+  document.getElementById('fig').innerHTML=sketch(r);
+  document.getElementById('res').innerHTML=`<div class="big"><span>Start sražení v programu</span><b>X${fmt(r.xProg)}</b></div><div class="big s"><span>Sražení</span><b>G1 X${fmt(r.D)} ,A${fmt(r.A)}</b></div>
+    <table><tbody>${r.rows.map(([a,b,c])=>`<tr><td>${a}${c?`<small>${c}</small>`:''}</td><td>${b}</td></tr>`).join('')}</tbody></table>`;
+  document.getElementById('code').innerHTML=r.cl.map(hl).join('\n');
+  document.getElementById('steps').innerHTML=r.steps.map(t=>`<li>${t}</li>`).join('');
+}
+document.getElementById('copy').onclick=async()=>{const t=document.getElementById('code').textContent;let ok=true;try{if(window.Android&&Android.copy)Android.copy(t);else await navigator.clipboard.writeText(t)}catch(e){ok=false}
+  const d=document.createElement('div');d.className='toast';d.textContent=ok?'Program zkopírován':'Kopírování nejde – označ text ručně';document.body.appendChild(d);setTimeout(()=>d.remove(),1600)};
+run();
+}
+</script>
+</body>
+</html>
